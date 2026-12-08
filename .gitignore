@@ -1,0 +1,11 @@
+/build/
+/build-*/
+/out/
+/.vs/
+/CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+*.user
+*.pdb
+garden.json
+garden.json.*

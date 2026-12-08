@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/rooms">
+        <file>chestnut-room.png</file>
+        <file>wheat-room.png</file>
+    </qresource>
+</RCC>
