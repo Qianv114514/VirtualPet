@@ -34,4 +34,8 @@ if(BUILD_TESTING)
     target_link_libraries(window_checks PRIVATE garden_window Qt6::Test)
     add_test(NAME window_checks COMMAND window_checks
         -o -,txt -o "${CMAKE_CURRENT_BINARY_DIR}/window_checks.log,txt")
+    set_tests_properties(window_checks PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    if(WIN32 AND DEFINED ENV{WINDIR})
+        set_property(TEST window_checks APPEND PROPERTY ENVIRONMENT "QT_QPA_FONTDIR=$ENV{WINDIR}/Fonts")
+    endif()
 endif()

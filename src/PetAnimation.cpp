@@ -4,6 +4,7 @@
 #include <QPainterPath>
 #include <QRadialGradient>
 #include <cmath>
+#include <cstddef>
 
 using garden::Activity;
 using garden::ItemId;
@@ -16,54 +17,34 @@ constexpr qreal pi = 3.141592653589793;
 
 struct Keyframe {
     qreal phase;
-    Pose pose;
+    QPointF offset;
+    qreal tilt = 0;
 };
 
+// 角色帧保持各自的轮廓，位移和旋转围绕同一个落脚点。
 constexpr Keyframe catMeal[]{
-    {0, {}}, {.14, {{2,1}, {}, {-1,0}, {}, 3}},
-    {.39, {{7,13}, {2,3}, {-2,-1}, {}, 10}},
-    {.62, {{7,13}, {2,3}, {1,-1}, {}, 10}},
-    {.85, {{2,1}, {0,1}, {2,-1}, {}, 3}}, {1, {}}
+    {0, {}}, {.19, {1, 1}, .8}, {.43, {4, 2}, 1.5}, {.7, {4, 2}, 1.2}, {1, {}}
 };
 constexpr Keyframe dogMeal[]{
-    {0, {}}, {.13, {{3,-2}, {0,1}, {-2,0}, {}, 4}},
-    {.34, {{7,14}, {2,4}, {3,-1}, {}, 12}},
-    {.60, {{8,13}, {2,3}, {-2,0}, {}, 8}},
-    {.81, {{2,-3}, {0,-1}, {4,-2}, {}, -3}}, {.91, {{0,-1}, {}, {1,0}}}, {1, {}}
+    {0, {}}, {.17, {2, 1}, 1.2}, {.36, {5, 3}, 2.2}, {.69, {4, 2}, 1.4}, {1, {}}
 };
-constexpr Keyframe bath[]{
-    {0, {}}, {.18, {{2,-2}, {1,0}, {-1,0}, {}, 6}},
-    {.40, {{6,4}, {3,3}, {-2,0}, {}, 17}},
-    {.57, {{3,5}, {2,3}, {-1,-1}, {}, 12}},
-    {.75, {{-2,-4}, {-1,-1}, {2,-1}, {}, -9}},
-    {.88, {{0,-2}, {0,-1}, {1,0}, {}, -3}}, {1, {}}
+constexpr Keyframe bathing[]{
+    {0, {}}, {.20, {1, 0}, -.5}, {.47, {3, 1}, 2.2},
+    {.66, {2, 1}, 1.4}, {.85, {0, -1}, -.8}, {1, {}}
 };
-constexpr Keyframe brushingTrack[]{
-    {0, {}}, {.16, {{2,-2}, {}, {1,-1}}},
-    {.37, {{7,5}, {3,3}, {-2,0}, {}, 19}},
-    {.56, {{7,6}, {3,3}, {1,-1}, {}, 18}},
-    {.79, {{3,-3}, {1,-1}, {2,-1}, {}, 4}}, {1, {}}
+constexpr Keyframe brushing[]{
+    {0, {}}, {.23, {2, 0}, 1.2}, {.48, {4, 1}, 2.7}, {.68, {3, 1}, 2.1}, {1, {}}
 };
-constexpr Keyframe catChase[]{
-    {0, {}}, {.16, {{-6,-2}, {-1,1}, {-2,-2}, {}, -10}},
-    {.34, {{-4,6}, {-2,4}, {1,-1}, {1,1}, -4}},
-    {.52, {{7,-3}, {3,-5}, {-2,-3}, {7,-4}, 11}},
-    {.65, {{7,3}, {3,1}, {3,-1}, {6,-1}, 12}},
-    {.82, {{2,1}, {1,1}, {-1,0}, {}, 4}}, {1, {}}
+constexpr Keyframe catPlay[]{
+    {0, {}}, {.15, {-2, 0}, -1.2}, {.35, {-2, 2}, -1.1},
+    {.54, {6, -3}, 2.7}, {.69, {6, 1}, 1.8}, {.87, {1, 0}}, {1, {}}
 };
-constexpr Keyframe dogChase[]{
-    {0, {}}, {.13, {{-5,-4}, {-1,0}, {-2,0}, {}, -13}},
-    {.34, {{1,5}, {1,4}, {3,-1}, {1,1}, 5}},
-    {.49, {{8,-8}, {5,-7}, {-2,-2}, {4,-3}, 13}},
-    {.63, {{6,3}, {3,3}, {4,-1}, {4,1}, 10}},
-    {.77, {{3,-2}, {1,0}, {-3,-1}, {}, 4}},
-    {.90, {{1,-1}, {}, {1,0}}}, {1, {}}
+constexpr Keyframe dogPlay[]{
+    {0, {}}, {.15, {-2, 0}, -1.5}, {.33, {0, 2}, -.5},
+    {.49, {6, -11}, 2.8}, {.65, {6, 2}, 1.3}, {.78, {3, 0}, .5}, {1, {}}
 };
-constexpr Keyframe matStretch[]{
-    {0, {}}, {.15, {{-3,-2}, {}, {-1,-1}}},
-    {.37, {{-6,8}, {-2,4}, {2,-2}, {-3,1}, -14}},
-    {.61, {{-5,10}, {-3,6}, {-2,-1}, {-4,3}, -10}},
-    {.82, {{-1,2}, {-1,1}, {2,-1}, {-1,1}, -3}}, {1, {}}
+constexpr Keyframe catnip[]{
+    {0, {}}, {.24, {-2, 1}, -1}, {.46, {-4, 3}, -2.2}, {.72, {-3, 3}, -1.5}, {1, {}}
 };
 
 qreal unit(qreal t) { return qBound(0.0, t, 1.0); }
@@ -75,44 +56,21 @@ qreal visibility(qreal phase, qreal appear, qreal gone)
     return ease(between(phase, appear, appear + .10)) * (1 - ease(between(phase, gone - .12, gone)));
 }
 
-qreal tangent(qreal before, qreal after)
+qreal frameBlend(qreal phase, qreal appear, qreal gone)
 {
-    return before * after > 0 ? 2 * before * after / (before + after) : 0;
+    return ease(between(phase, appear, appear + .06)) * (1 - ease(between(phase, gone - .06, gone)));
 }
 
 template<size_t N>
-Pose fromTrack(const Keyframe (&track)[N], qreal phase)
+Pose fromTrack(const Keyframe (&track)[N], qreal phase, Frame frame, qreal blend)
 {
     for (size_t i = 1; i < N; ++i) {
-        const auto& to = track[i];
-        if (phase <= to.phase) {
+        if (phase <= track[i].phase) {
             const auto& from = track[i - 1];
-            const qreal span = to.phase - from.phase;
-            const qreal u = between(phase, from.phase, to.phase);
-            const auto value = [&](auto get) {
-                const qreal start = get(from.pose);
-                const qreal end = get(to.pose);
-                const qreal slope = (end - start) / span;
-                qreal startVelocity = 0;
-                qreal endVelocity = 0;
-                if (i > 1) {
-                    const auto& previous = track[i - 2];
-                    startVelocity = tangent((start - get(previous.pose)) / (from.phase - previous.phase), slope);
-                }
-                if (i + 1 < N) {
-                    const auto& next = track[i + 1];
-                    endVelocity = tangent(slope, (get(next.pose) - end) / (next.phase - to.phase));
-                }
-                const qreal result = start + (end - start) * ease(u)
-                    + span * u * (1 - u) * (startVelocity * (1 - u) - endVelocity * u);
-                return qBound(qMin(start, end), result, qMax(start, end));
-            };
-            const auto mix = [&](QPointF Pose::*member) {
-                return QPointF(value([=](const Pose& p) { return (p.*member).x(); }),
-                               value([=](const Pose& p) { return (p.*member).y(); }));
-            };
-            return {mix(&Pose::head), mix(&Pose::body), mix(&Pose::tail), mix(&Pose::paw),
-                    value([](const Pose& p) { return p.tilt; }), {}};
+            const auto& to = track[i];
+            const qreal t = ease(between(phase, from.phase, to.phase));
+            return {from.offset + (to.offset - from.offset) * t,
+                    from.tilt + (to.tilt - from.tilt) * t, frame, blend};
         }
     }
     return {};
@@ -395,47 +353,41 @@ void catnipProps(QPainter& p, qreal phase)
 
 bool Pose::isMoving() const
 {
-    return head.manhattanLength() + body.manhattanLength() + tail.manhattanLength()
-        + paw.manhattanLength() + muzzle.manhattanLength() + qAbs(tilt) > 0.12;
+    return offset.manhattanLength() + qAbs(tilt) > 0.01 || frameOpacity > 0;
 }
 
 Pose poseAt(ItemId id, Species species, qreal phase, bool alternate)
 {
-    const bool kitten = species == Species::Cat;
+    const bool cat = species == Species::Cat;
     switch (garden::item(id).activity) {
     case Activity::Feed: {
-        Pose pose = kitten ? fromTrack(catMeal, phase) : fromTrack(dogMeal, phase);
-        if (id == ItemId::Feast)
-            pose.head += QPointF(1, 2) * pulse(phase, .15, .75);
-        const qreal eating = between(phase, .31, .71);
-        const qreal chew = .5 - .5 * std::cos(eating * (kitten ? 4 : 6) * pi);
-        pose.muzzle.setY(chew * (kitten ? 1.9 : 2.5) * pulse(phase, .28, .74));
+        const qreal blend = frameBlend(phase, .14, .88);
+        auto pose = cat ? fromTrack(catMeal, phase, Frame::Eating, blend)
+                        : fromTrack(dogMeal, phase, Frame::Eating, blend);
+        const qreal bites = between(phase, .33, .70);
+        pose.offset.ry() += .85 * (1 - std::cos(bites * 4 * pi)) * pulse(phase, .33, .70);
         return pose;
     }
     case Activity::Wash: {
-        Pose pose = id == ItemId::Groom ? fromTrack(brushingTrack, phase) : fromTrack(bath, phase);
-        if (!kitten) {
-            pose.head *= 1.14;
-            pose.tail *= 1.21;
-            pose.tilt *= 1.12;
-        }
+        const qreal blend = frameBlend(phase, .18, .89);
+        auto pose = id == ItemId::Groom ? fromTrack(brushing, phase, Frame::Relaxed, blend)
+                                         : fromTrack(bathing, phase, Frame::Relaxed, blend);
         if (alternate) {
-            pose.head.setX(-pose.head.x());
-            pose.body.setX(-pose.body.x());
+            pose.offset.rx() = -pose.offset.x();
             pose.tilt = -pose.tilt;
         }
         return pose;
     }
     case Activity::Play: {
         if (id == ItemId::MintMat)
-            return fromTrack(matStretch, phase);
-        Pose pose = kitten ? fromTrack(catChase, phase) : fromTrack(dogChase, phase);
+            return fromTrack(catnip, phase, Frame::Relaxed, frameBlend(phase, .18, .91));
+        const qreal blend = frameBlend(phase, .31, .83);
+        auto pose = cat ? fromTrack(catPlay, phase, Frame::Reaching, blend)
+                        : fromTrack(dogPlay, phase, Frame::Reaching, blend);
         if (id == ItemId::Frisbee)
-            pose.head.ry() -= 3 * pulse(phase, .12, .58);
+            pose.offset.ry() -= 3 * pulse(phase, .28, .64);
         if (alternate) {
-            pose.head.setX(-pose.head.x());
-            pose.body.setX(-pose.body.x());
-            pose.paw.setX(-pose.paw.x());
+            pose.offset.rx() = -pose.offset.x();
             pose.tilt = -pose.tilt;
         }
         return pose;

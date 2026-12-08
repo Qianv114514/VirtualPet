@@ -1,6 +1,14 @@
 <RCC>
     <qresource prefix="/rooms">
-        <file>chestnut-room.png</file>
-        <file>wheat-room.png</file>
+        <file>cat-room.png</file>
+        <file>dog-room.png</file>
+        <file alias="cat-idle.png">sprites/cat-idle.png</file>
+        <file alias="cat-eating.png">sprites/cat-eating.png</file>
+        <file alias="cat-relaxed.png">sprites/cat-relaxed.png</file>
+        <file alias="cat-reaching.png">sprites/cat-reaching.png</file>
+        <file alias="dog-idle.png">sprites/dog-idle.png</file>
+        <file alias="dog-eating.png">sprites/dog-eating.png</file>
+        <file alias="dog-relaxed.png">sprites/dog-relaxed.png</file>
+        <file alias="dog-reaching.png">sprites/dog-reaching.png</file>
     </qresource>
 </RCC>

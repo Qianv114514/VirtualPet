@@ -9,10 +9,13 @@ namespace pet_animation {
 
 constexpr int durationMs = 2350;
 
+enum class Frame { Idle, Eating, Relaxed, Reaching };
+
 struct Pose {
-    QPointF head, body, tail, paw;
+    QPointF offset;
     qreal tilt = 0;
-    QPointF muzzle;
+    Frame frame = Frame::Idle;
+    qreal frameOpacity = 0;
 
     bool isMoving() const;
 };

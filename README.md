@@ -35,6 +35,10 @@ Visual Studio 也可以直接打开此工程目录，选择 x64 配置并指定 
 Windows 普通存档位于 `%LOCALAPPDATA%\PetGarden\garden.json`，可将鼠标悬停在窗口底部保存提示上查看实际路径。启动参数 `--data-dir <目录>` 可另开一套持久化进度。普通模式关闭后停止衰减。旧档损坏时会先保留带时间戳的备份。
 
 - `src/` 包含养成模型、存档、窗口和程序入口。
-- `assets/` 包含两幅原创房间插画及 Qt 资源配置。
+- `assets/` 包含固定房间背景、每只宠物的四幅透明角色帧及 Qt 资源配置。
 - `tests/` 包含模型及存档测试和 Qt Widgets 实际控件测试。
 - `docs/` 包含评分映射、实际提示词、类说明及验收证据。
+
+## 动画实现
+
+房间、透明角色和道具分图层绘制。角色用脚底作为共同锚点，在等待、进食、放松和伸爪四个姿态之间切换。参考了 VPet 的 PNG 帧播放方式和 Godot 的精灵帧示例。本项目的图像和 Qt 绘制代码为项目自制。 [VPet PNGAnimation](https://github.com/LorisYounger/VPet/blob/main/VPet-Simulator.Core/Graph/PNGAnimation.cs) · [Godot 2D sprite animation](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst)

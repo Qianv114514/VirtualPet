@@ -63,6 +63,12 @@ private slots:
             return result;
         };
         QCOMPARE(pet_animation::poseAt(ItemId::Play, Species::Cat, 1, false).isMoving(), false);
+        QVERIFY(pet_animation::poseAt(ItemId::Kibble, Species::Cat, .50, false).frame
+                == pet_animation::Frame::Eating);
+        QVERIFY(pet_animation::poseAt(ItemId::Bath, Species::Dog, .50, false).frame
+                == pet_animation::Frame::Relaxed);
+        QVERIFY(pet_animation::poseAt(ItemId::Play, Species::Dog, .50, false).frame
+                == pet_animation::Frame::Reaching);
         QVERIFY(overlay(ItemId::Kibble) != overlay(ItemId::Feast));
         QVERIFY(overlay(ItemId::Bath) != overlay(ItemId::Groom));
         QVERIFY(overlay(ItemId::Play) != overlay(ItemId::Bell));
@@ -100,8 +106,8 @@ private slots:
         };
         const auto background = [&scene] {
             const QImage frame = scene.grab().toImage();
-            return frame.copy(QRect(frame.width() / 15, frame.height() / 8,
-                                    frame.width() / 10, frame.height() / 4));
+            return frame.copy(QRect(frame.width() * 29 / 100, frame.height() / 8,
+                                    frame.width() / 20, frame.height() / 4));
         };
         const QString recording = qEnvironmentVariable("P04_MOTION_RECORDING");
         if (!recording.isEmpty())
@@ -166,6 +172,22 @@ private slots:
         QCOMPARE(progress->value(), 18);
     }
 
+    void careButtonsSupportKeyboardActivation()
+    {
+        MainWindow window(CareManager(QDate::currentDate()), {}, "键盘操作测试");
+        window.resize(1120, 770);
+        window.show();
+        QTest::qWait(80);
+        auto* feed = control<QPushButton>(window, "actFeed");
+        feed->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(feed, Qt::Key_Space);
+        QCOMPARE(control<QProgressBar>(window, "hunger")->value(), 18);
+        capture(window, "16-care-keyboard");
+
+        click(window, "actBath");
+        QCOMPARE(control<QProgressBar>(window, "clean")->value(), 100);
+    }
+
     void newGardenAndReload()
     {
         QTemporaryDir temporary;
@@ -173,6 +195,7 @@ private slots:
         const QString path = temporary.filePath("care.json");
         {
             MainWindow window(CareManager(QDate::currentDate()), path);
+            window.resize(1120, 770);
             window.show();
             QTest::qWait(80);
             QCOMPARE(control<QProgressBar>(window, "hunger")->value(), 30);
@@ -209,6 +232,7 @@ private slots:
         const LoadResult loaded = SaveStore(path).load();
         QVERIFY(loaded.status == LoadStatus::Loaded);
         MainWindow reopened(CareManager(*loaded.data), path);
+        reopened.resize(1120, 770);
         reopened.show();
         QTest::qWait(80);
         QCOMPARE(control<QProgressBar>(reopened, "hunger")->value(), 34);
@@ -224,6 +248,7 @@ private slots:
     void recoveryUnlockAndInventory()
     {
         MainWindow window(CareManager::demonstration(QDate::currentDate()), {}, "演示数据");
+        window.resize(1120, 770);
         window.show();
         QTest::qWait(80);
         QVERIFY(control<QLabel>(window, "statusBadge")->text().contains("待护理"));

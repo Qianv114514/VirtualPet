@@ -4,11 +4,13 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDialog>
+#include <QFocusEvent>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QProgressBar>
@@ -17,6 +19,8 @@
 #include <QScrollArea>
 #include <QStackedWidget>
 #include <QStyle>
+#include <QStyleOptionButton>
+#include <QStylePainter>
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <utility>
@@ -40,6 +44,44 @@ protected:
         painter.drawLine(center + QPointF(-4, -2), center + QPointF(0, 2));
         painter.drawLine(center + QPointF(0, 2), center + QPointF(4, -2));
     }
+};
+
+class CareButton final : public QPushButton {
+public:
+    using QPushButton::QPushButton;
+
+protected:
+    void focusInEvent(QFocusEvent* event) override
+    {
+        keyboardFocus_ = event->reason() != Qt::MouseFocusReason;
+        QPushButton::focusInEvent(event);
+    }
+
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        keyboardFocus_ = false;
+        QPushButton::mousePressEvent(event);
+        update();
+    }
+
+    void paintEvent(QPaintEvent*) override
+    {
+        QStyleOptionButton option;
+        initStyleOption(&option);
+        option.state.setFlag(QStyle::State_HasFocus, false);
+
+        QStylePainter painter(this);
+        painter.drawControl(QStyle::CE_PushButton, option);
+        if (hasFocus() && keyboardFocus_) {
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setPen(QPen(QColor("#527f69"), 1.6));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 15, 15);
+        }
+    }
+
+private:
+    bool keyboardFocus_ = false;
 };
 
 const QString styles = R"(
@@ -70,8 +112,14 @@ QPushButton#switchCat, QPushButton#switchDog { text-align: left; padding: 5px 12
 QPushButton#actFeed { background: #f1e4cf; border-color: #ead7b8; color: #6d4c30; }
 QPushButton#actBath { background: #e4edf0; border-color: #d5e3e8; color: #376473; }
 QPushButton#actPlay { background: #e4ede0; border-color: #d9e7d7; color: #3e644c; }
-QPushButton#actFeed, QPushButton#actBath, QPushButton#actPlay { padding: 9px; font-size: 14px; }
+QPushButton#actFeed, QPushButton#actBath, QPushButton#actPlay { padding: 9px 14px; border-radius: 16px; font-size: 14px; }
 QPushButton#actFeed:hover, QPushButton#actBath:hover, QPushButton#actPlay:hover { border-color: #829984; }
+QPushButton#actFeed:hover { background: #f3e1c6; }
+QPushButton#actBath:hover { background: #dfecef; }
+QPushButton#actPlay:hover { background: #dcead9; }
+QPushButton#actFeed:pressed { background: #ead0a9; }
+QPushButton#actBath:pressed { background: #cfe3e9; }
+QPushButton#actPlay:pressed { background: #cbdfc9; }
 QPushButton#inventory { background: #416952; color: white; border-color: #416952; }
 QPushButton#inventory:hover { background: #315741; }
 QPushButton#exclusive:enabled { background: #426c54; color: #fffdf5; border-color: #426c54; }
@@ -357,7 +405,9 @@ MainWindow::MainWindow(CareManager care, QString savePath, QString notice)
     const std::array<const char*, 3> buttonIds{"actFeed", "actBath", "actPlay"};
     const std::array<ItemId, 3> daily{ItemId::Kibble, ItemId::Bath, ItemId::Play};
     for (int i = 0; i < 3; ++i) {
-        auto* act = button(buttons[i], buttonIds[i]);
+        auto* act = new CareButton(buttons[i]);
+        act->setObjectName(buttonIds[i]);
+        act->setCursor(Qt::PointingHandCursor);
         act->setIcon(careIcon(item(daily[i]).activity));
         act->setIconSize(QSize(20, 20));
         auto* detail = label(item(daily[i]).description, "caption");
